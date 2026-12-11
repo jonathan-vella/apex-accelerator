@@ -126,9 +126,10 @@ test("workflow shell is valid and publication is gated behind validation and dry
     const result = spawnSync("bash", ["-n"], { input: step.run, encoding: "utf8" });
     assert.equal(result.status, 0, `${step.name}: ${result.stderr}`);
   }
+  assert.equal(workflow.on.schedule, undefined);
   assert.equal(workflow.on.workflow_dispatch.inputs.dry_run.default, true);
-  assert.equal(workflow.on.workflow_dispatch.inputs.upstream_ref.default, "main");
-  assert.equal(workflow.env.UPSTREAM_REF, "${{ inputs.upstream_ref || 'main' }}");
+  assert.equal(workflow.on.workflow_dispatch.inputs.upstream_ref.default, "legacy-v1");
+  assert.equal(workflow.env.UPSTREAM_REF, "${{ inputs.upstream_ref || 'legacy-v1' }}");
   const validation = steps.findIndex((step) => step.name === "Validate synchronized contracts");
   const sharedValidation = steps.indexOf(baselineValidation);
   assert.ok(sharedValidation > validation);
@@ -257,12 +258,14 @@ test("validation fails for a missing, corrupt or schema-invalid snapshot once up
   );
 });
 
-test("only main can publish; other refs are preview-only", () => {
+test("only legacy-v1 can publish; other refs are preview-only", () => {
   const fetch = steps.find((step) => step.name === "Fetch upstream branch").run;
   const guardScript = fetch.slice(0, fetch.indexOf("git remote remove"));
   assert.ok(guardScript.includes("git check-ref-format"));
   for (const [upstreamRef, dryRun, expected] of [
-    ["main", "false", 0],
+    ["legacy-v1", "false", 0],
+    ["legacy-v1", "true", 0],
+    ["main", "false", 1],
     ["main", "true", 0],
     ["perf/apex-workflow-optimization", "false", 1],
     ["unapproved-branch", "false", 1],
