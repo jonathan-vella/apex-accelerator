@@ -32,20 +32,17 @@
 #
 # To sync workflow files from upstream, run locally: npm run sync:workflows
 #
-# Scheduled runs propose main via PR; manual runs default to dry-run. No auto-merge.
+# Manual runs default to dry-run and target legacy-v1; only legacy-v1 can publish. No auto-merge.
 
 name: Upstream Sync
 
 "on":
-  schedule:
-    # Weekly on Sunday at 23:17 UTC (jittered off the top of the hour to avoid runner contention)
-    - cron: "17 23 * * 0"
   workflow_dispatch:
     inputs:
       upstream_ref:
-        description: "Upstream branch to inspect (only main can publish)"
+        description: "Upstream branch to inspect (only legacy-v1 can publish)"
         required: true
-        default: main
+        default: legacy-v1
         type: string
       dry_run:
         description: "Validate and summarize only; do not push or modify PRs"
@@ -57,14 +54,14 @@ permissions:
   contents: write
   pull-requests: write
 
-# Scope concurrency to the workflow only so a manual dispatch cancels an in-flight scheduled run.
+# Scope concurrency to the workflow so a new manual dispatch cancels an in-flight run.
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: true
 
 env:
   UPSTREAM_REPO: jonathan-vella/apex
-  UPSTREAM_REF: ${{ inputs.upstream_ref || 'main' }}
+  UPSTREAM_REF: ${{ inputs.upstream_ref || 'legacy-v1' }}
   DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
   SYNC_BRANCH: automation/upstream-sync
   # Single source of truth for excluded paths. Consumed by the sync step and the leak-check step.
@@ -123,8 +120,8 @@ jobs:
         run: |
           set -euo pipefail
           git check-ref-format "refs/heads/${UPSTREAM_REF}"
-          if [[ "$DRY_RUN" != true && "$UPSTREAM_REF" != main ]]; then
-            echo "::error::Only main may publish; other branches require dry_run=true."
+          if [[ "$DRY_RUN" != true && "$UPSTREAM_REF" != legacy-v1 ]]; then
+            echo "::error::Only legacy-v1 may publish; other branches require dry_run=true."
             exit 1
           fi
           git remote remove upstream 2>/dev/null || true

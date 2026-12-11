@@ -2,6 +2,9 @@
 
 # APEX Accelerator
 
+> [!NOTE]
+> **Freeze notice:** APEX vNext (Agent Plugins) is launching at [jonathan-vella/apex](https://github.com/jonathan-vella/apex). `apex-accelerator` is frozen for legacy MicroHack and Factory cohorts until their migration completes.
+
 <div align="center">
   <img
    src="https://capsule-render.vercel.app/api?type=waving&height=180&color=0:0A66C2,50:0078D4,110:00B7C3&text=APEX&fontSize=44&fontColor=FFFFFF&fontAlignY=34&desc=Agentic%20Platform%20Engineering%20eXperience%20for%20Azure&descAlignY=56"
